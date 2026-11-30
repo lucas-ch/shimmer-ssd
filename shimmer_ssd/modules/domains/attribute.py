@@ -313,7 +313,183 @@ class AttributeWithUnpairedDomainModule(DomainModule):
             },
         )
 
+class ColorDomainModule(DomainModule):
+    def __init__(self, latent_dim = 3):
+        self.latent_dim = latent_dim
+        super().__init__(self.latent_dim)
+        self.save_hyperparameters()
 
+    def compute_loss(
+        self, pred: torch.Tensor, target: torch.Tensor, raw_target: Any
+    ) -> LossOutput:        
+        reduction = "mean"
+        loss = F.mse_loss(pred, target, reduction=reduction)
+        
+        return LossOutput(loss)
+
+    def encode(self, x: torch.Tensor) -> torch.Tensor:
+        return x
+
+    def decode(self, z: torch.Tensor) -> torch.Tensor:
+        return z
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore
+        return self.decode(self.encode(x))
+
+    def load_hyperparameters(self, alpha, temperature):
+        self.alpha = alpha
+        self.temperature = temperature
+        return self
+
+class PositionColorDomainModule(DomainModule):
+    def __init__(self, latent_dim = 8):
+        self.latent_dim = latent_dim
+        super().__init__(self.latent_dim)
+        self.save_hyperparameters()
+
+    def compute_loss(
+        self, pred: torch.Tensor, target: torch.Tensor, raw_target: Any
+    ) -> LossOutput:        
+        reduction = "mean"
+        loss = F.mse_loss(pred, target, reduction=reduction)
+        
+        return LossOutput(loss)
+
+    def encode(self, x: torch.Tensor) -> torch.Tensor:
+        return x
+
+    def decode(self, z: torch.Tensor) -> torch.Tensor:
+        return z
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore
+        return self.decode(self.encode(x))
+
+    def load_hyperparameters(self, alpha, temperature):
+        self.alpha = alpha
+        self.temperature = temperature
+        return self
+
+
+class ActionDomainModule(DomainModule):
+    def __init__(self, latent_dim = 3):
+        self.latent_dim = latent_dim
+        super().__init__(self.latent_dim)
+        self.save_hyperparameters()
+
+    def compute_loss(
+        self, pred: torch.Tensor, target: torch.Tensor, raw_target: Any
+    ) -> LossOutput:        
+        reduction = "mean"
+        loss = F.mse_loss(pred, target, reduction=reduction)
+        
+        return LossOutput(loss)
+
+    def encode(self, x: torch.Tensor) -> torch.Tensor:
+        return x
+
+    def decode(self, z: torch.Tensor) -> torch.Tensor:
+        return z
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore
+        return self.decode(self.encode(x))
+
+    def load_hyperparameters(self, alpha, temperature):
+        self.alpha = alpha
+        self.temperature = temperature
+        return self
+
+
+class TaskDomainModule(DomainModule):
+    def __init__(self, latent_dim = 3):
+        self.latent_dim = latent_dim
+        super().__init__(self.latent_dim)
+        self.save_hyperparameters()
+
+    def compute_loss(
+        self, pred: torch.Tensor, target: torch.Tensor, raw_target: Any
+    ) -> LossOutput:        
+        reduction = "mean"
+        loss = F.mse_loss(pred, target, reduction=reduction)
+        
+        return LossOutput(loss)
+
+    def encode(self, x: torch.Tensor) -> torch.Tensor:
+        return x
+
+    def decode(self, z: torch.Tensor) -> torch.Tensor:
+        return z
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore
+        return self.decode(self.encode(x))
+
+    def load_hyperparameters(self, alpha, temperature):
+        self.alpha = alpha
+        self.temperature = temperature
+        return self
+
+
+class CatDomainModule(DomainModule):
+    def __init__(self, latent_dim = 3):
+        self.latent_dim = latent_dim
+        super().__init__(self.latent_dim)
+        self.save_hyperparameters()
+
+    def compute_loss(
+        self, pred: torch.Tensor, target: torch.Tensor, raw_target: Any
+    ) -> LossOutput:        
+        reduction = "mean"
+        # Calculate separate losses
+        loss = F.cross_entropy(pred/self.temperature, torch.argmax(target, 1), reduction=reduction)
+        
+        # Get beta coefficient for rotation with default value 1.0
+        return LossOutput(loss)
+
+    def encode(self, x: torch.Tensor) -> torch.Tensor:
+        return x
+
+    def decode(self, z: torch.Tensor) -> torch.Tensor:
+        return z
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore
+        return self.decode(self.encode(x))
+
+    def load_hyperparameters(self, alpha, temperature):
+        self.alpha = alpha
+        self.temperature = temperature
+        return self
+
+class PositionDomainModule(DomainModule):
+    def __init__(self, latent_dim = 5):
+        self.latent_dim = latent_dim
+        super().__init__(self.latent_dim)
+        self.save_hyperparameters()
+
+    def compute_loss(
+        self, pred: torch.Tensor, target: torch.Tensor, raw_target: Any
+    ) -> LossOutput:        
+        reduction = "mean"
+        # Calculate separate losses
+        loss = F.mse_loss(pred, target, reduction=reduction)
+        
+        # Get beta coefficient for rotation with default value 1.0
+        return LossOutput(loss)
+
+    def encode(self, x: Sequence[torch.Tensor]) -> torch.Tensor:
+        if type(x) == list:
+            return torch.cat(list(x), dim=-1)
+        else:
+            return x
+
+    def decode(self, z: torch.Tensor) -> torch.Tensor:
+        return z
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore
+        return self.decode(self.encode(x))
+
+    def load_hyperparameters(self, alpha, temperature):
+        self.alpha = alpha
+        self.temperature = temperature
+        return self
 
 class AttributeLegacyDomainModule(DomainModule):
 
@@ -341,15 +517,12 @@ class AttributeLegacyDomainModule(DomainModule):
         loss_cat = F.cross_entropy(pred_cat/self.temperature, torch.argmax(target_cat, 1), reduction=reduction)
         
         # Get beta coefficient for rotation with default value 1.0
-        beta = getattr(self, 'beta', 2.0)
+        beta = getattr(self, 'beta', 1.0)
         
         # Combine losses with weights
         loss = self.alpha * (loss_attr_nonrot + beta * loss_attr_rot) + loss_cat
 
-        return LossOutput(loss, metrics={
-            "loss_attr": loss_attr, 
-            "loss_cat": loss_cat
-        })
+        return LossOutput(loss)
 
     def encode(self, x: Sequence[torch.Tensor]) -> torch.Tensor:
         # print("Flag 0 : Before encoding attribute legacy_module")
